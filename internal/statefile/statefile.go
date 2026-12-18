@@ -40,6 +40,10 @@ type StateFile struct {
 	// Power is the battery, whenever the Mac has one. Privacy mode keeps
 	// it: it says nothing about the work.
 	Power *power.Status `json:"power,omitempty"`
+	// SaverActive is true while a screen saver run is on screen. The saver
+	// reads it because its process can launch after the didstart
+	// notification and miss it.
+	SaverActive bool `json:"saver_active,omitempty"`
 	// Demo marks a file whose cards and limits are the made-up demo scene,
 	// so a restarted service never takes them back as real. Internal: the
 	// saver ignores it.

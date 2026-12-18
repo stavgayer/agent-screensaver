@@ -131,22 +131,47 @@ final class AgentSaverView: ScreenSaverView, WKNavigationDelegate {
     private var shouldRun: Bool {
         guard window != nil else { return false }
         if isPreview || !Self.hostMakesSpares { return true }
-        return isAnimating && (Self.runStarted || Self.engineRunning)
+        return isAnimating && (Self.runStarted || Self.engineRunning || Self.daemonSaysRunOn)
+    }
+
+    /// macOS 26 can start the saver from loginwindow (password on start) without
+    /// ScreenSaverEngine, and post didstart before this process launches, so neither
+    /// signal above arrives and the view stays black. The daemon never misses didstart
+    /// and writes saver_active; a file older than the runtime's stale limit is ignored,
+    /// so a dead daemon cannot keep spare views running.
+    private static var daemonSaysRunOn: Bool {
+        guard let stateURL, let data = try? Data(contentsOf: stateURL),
+              let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              state["saver_active"] as? Bool == true,
+              let generated = state["generated_at_ms"] as? Double else { return false }
+        return Date().timeIntervalSince1970 * 1000 - generated < 120_000 // STALE_AFTER_MS in web/src/plan.ts
     }
 
     /// Pauses the page when nothing shows it: a hidden view makes the page hidden, so the
     /// runtime stops its frames and videos and WebKit can suspend the web process.
+    /// A paused view that the host animates keeps a timer too: the daemon may write
+    /// saver_active a moment after this process launched.
     private func updateRunning() {
         let run = shouldRun
+        let wasHidden = webView.isHidden
         webView.isHidden = !run
-        if run, timer == nil {
-            timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.pushStateIfChanged() }
+        if run, wasHidden {
             lastModified = nil
             pushStateIfChanged()
-        } else if !run {
+        }
+        if run || (window != nil && isAnimating) {
+            if timer == nil {
+                timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+            }
+        } else {
             timer?.invalidate()
             timer = nil
         }
+    }
+
+    private func tick() {
+        updateRunning()
+        if !webView.isHidden { pushStateIfChanged() }
     }
 
     private func observeEngine() {
