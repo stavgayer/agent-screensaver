@@ -114,6 +114,7 @@ type Daemon struct {
 
 	attention    bool
 	warned       bool // the last step had a battery warning
+	saverActive  bool // written to the file for the saver (see StateFile.SaverActive)
 	demo         demoRun
 	demoShown    bool // the last step showed the scripted demo
 	written      bool
@@ -214,6 +215,8 @@ func (d *Daemon) Step(nowMs int64, saverActive bool) StepResult {
 	changed = d.readDueDetails(nowMs) || changed
 	changed = d.readMusic(nowMs) || changed
 	changed = d.tick(nowMs) || changed
+	changed = saverActive != d.saverActive || changed
+	d.saverActive = saverActive
 	d.readBattery(nowMs)
 	status := power.Evaluate(d.batteryReading, d.state.Cards)
 	changed = !power.Same(status, d.power) || changed
@@ -368,6 +371,7 @@ func (d *Daemon) duePolls(nowMs int64, saverActive bool) []string {
 func (d *Daemon) writeState(nowMs int64, frame *demoFrame, result *StepResult) {
 	file := statefile.Build(d.state, d.view, d.track, nowMs)
 	file.Power = d.power
+	file.SaverActive = d.saverActive
 	if frame != nil {
 		file.Cards, file.Limits, file.Demo = frame.cards, frame.limits, true
 		file.Power = frame.power

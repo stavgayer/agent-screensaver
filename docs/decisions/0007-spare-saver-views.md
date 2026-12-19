@@ -59,3 +59,11 @@ This is a likely cause, not a proven one. The owner checks that the thumbnail dr
 ## Risk
 
 If a future macOS shows the saver without ScreenSaverEngine, the full screen saver is black and the preview still works. The owner check after this change covers an idle start and an `open -a ScreenSaverEngine` start.
+
+## Update (2026-12-18): a run with no engine and a missed didstart
+
+On macOS 26.6, when the Mac asks for the password as soon as the screen saver starts, loginwindow starts the saver itself. ScreenSaverEngine does not run, and loginwindow posts `com.apple.screensaver.didstart` about 0.2 seconds before legacyScreenSaver launches, so the new process never gets it. With neither signal, every view stayed paused and the screen saver was black, while Preview (which runs the engine) worked. This is the case the "Risk" section above predicted.
+
+- The daemon never misses `didstart`, so it writes `saver_active` to `state.json` while a run is on screen.
+- A view also runs when `state.json` says `saver_active` and the file is fresh (younger than 2 minutes), so a dead daemon cannot keep spare views running.
+- A paused view that the host animates checks again once a second, because the daemon may write the file a moment after the process launched.

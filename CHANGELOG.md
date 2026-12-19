@@ -2,6 +2,12 @@
 
 The release notes of agent-screensaver, newest first. This file is where they are written: the message of each release tag is made from the section of its version, and CI refuses to release a version that has no section here. See the README for how to release.
 
+## v0.6.1 (2026-12-19)
+
+## The screen saver shows again when the Mac locks on start
+
+On macOS 26, if your Mac asks for the password as soon as the screen saver starts, the screen saver could stay black when it started on its own, while "Preview screen saver" worked. macOS starts it in a different way in that case, and the screen saver missed the signal that a run had begun. Now the service tells it through the state file, so it shows every time.
+
 ## v0.6.0 (2026-11-14)
 
 ## The screen tells you when the battery runs low
