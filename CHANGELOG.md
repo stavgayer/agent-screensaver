@@ -2,7 +2,7 @@
 
 The release notes of agent-screensaver, newest first. This file is where they are written: the message of each release tag is made from the section of its version, and CI refuses to release a version that has no section here. See the README for how to release.
 
-## v0.6.1 (unreleased)
+## v0.6.1 (2026-12-19)
 
 ## The screen saver shows again when the Mac locks on start
 
